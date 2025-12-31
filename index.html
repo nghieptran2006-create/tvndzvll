@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy New Year - Pháo Hoa</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(to bottom, #000, #001122);
+            color: white;
+            font-family: Arial, sans-serif;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            flex-direction: column;
+        }
+        h1 {
+            font-size: 3em;
+            text-align: center;
+            margin: 0;
+            z-index: 10;
+        }
+        p {
+            font-size: 1.5em;
+            text-align: center;
+            color: #ffd700; /* Màu vàng để nổi bật */
+            margin: 20px 0 0 0;
+            z-index: 10;
+        }
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>Chúc Mừng Năm Mới 2026!</h1>
+    <p>Chúc bạn năm mới vui vẻ, hạnh phúc, dáng ngon, gặp nhiều may mắn!</p>
+    <canvas id="fireworks"></canvas>
+
+    <!-- Âm thanh nổ (tải từ web miễn phí, bạn có thể thay bằng file local) -->
+    <audio id="explosionSound" src="https://www.soundjay.com/misc/sounds/bell-ringing-05.wav" preload="auto"></audio>
+
+    <script>
+        const canvas = document.getElementById('fireworks');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let rockets = [];
+        let particles = [];
+        const gravity = 0.1; // Trọng lực cho particles
+
+        class Rocket {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.velocity = { x: 0, y: -Math.random() * 5 - 2 }; // Bay lên
+                this.explodeHeight = Math.random() * canvas.height / 2 + 50;
+                this.trail = []; // Lưu trail
+            }
+
+            update() {
+                // Thêm vị trí hiện tại vào trail
+                this.trail.push({ x: this.x, y: this.y });
+                if (this.trail.length > 10) this.trail.shift(); // Giữ trail ngắn
+
+                this.y += this.velocity.y;
+                if (this.y <= this.explodeHeight) {
+                    this.explode();
+                    return true; // Xóa rocket sau khi nổ
+                }
+                return false;
+            }
+
+            draw() {
+                // Vẽ trail
+                ctx.strokeStyle = this.color;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                for (let i = 0; i < this.trail.length - 1; i++) {
+                    ctx.moveTo(this.trail[i].x, this.trail[i].y);
+                    ctx.lineTo(this.trail[i + 1].x, this.trail[i + 1].y);
+                }
+                ctx.stroke();
+
+                // Vẽ rocket
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            explode() {
+                const explosionSound = document.getElementById('explosionSound');
+                explosionSound.currentTime = 0; // Reset âm thanh
+                explosionSound.play(); // Phát âm thanh nổ
+
+                const colors = ['#ff0040', '#ff4080', '#40ff80', '#80ff40', '#4080ff', '#ff8040'];
+                for (let i = 0; i < 100; i++) { // Tăng số hạt nổ
+                    particles.push(new Particle(this.x, this.y, colors[Math.floor(Math.random() * colors.length)]));
+                }
+            }
+        }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.velocity = {
+                    x: (Math.random() - 0.5) * 15, // Tăng tốc độ bay ra
+                    y: (Math.random() - 0.5) * 15
+                };
+                this.alpha = 1;
+                this.size = Math.random() * 5 + 2;
+            }
+
+            update() {
+                this.velocity.y += gravity; // Áp dụng trọng lực
+                this.x += this.velocity.x;
+                this.y += this.velocity.y;
+                this.alpha -= 0.005; // Tan chậm hơn
+                this.size *= 0.995;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Cập nhật và vẽ rockets
+            rockets.forEach((rocket, index) => {
+                rocket.update();
+                rocket.draw();
+                if (rocket.update()) { // Nếu nổ, xóa rocket
+                    rockets.splice(index, 1);
+                }
+            });
+
+            // Cập nhật và vẽ particles
+            particles.forEach((particle, index) => {
+                particle.update();
+                particle.draw();
+                if (particle.alpha <= 0) {
+                    particles.splice(index, 1);
+                }
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        // Tự động tạo rocket từ dưới màn hình
+        setInterval(() => {
+            const x = Math.random() * canvas.width;
+            const y = canvas.height;
+            const colors = ['#ff0040', '#ff4080', '#40ff80', '#80ff40', '#4080ff', '#ff8040'];
+            rockets.push(new Rocket(x, y, colors[Math.floor(Math.random() * colors.length)]));
+        }, 1500); // Tạo rocket mỗi 1.5 giây
+
+        animate();
+
+        // Điều chỉnh kích thước canvas khi resize
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+    </script>
+</body>
+</html>
